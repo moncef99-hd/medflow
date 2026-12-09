@@ -1,0 +1,9 @@
+
+# Route utilisée par le firewall JSON Login
+api_login:
+    path: /api/login
+    methods: [POST]
+
+# Import automatique des routes des contrôleurs
+controllers:
+    resource: routing.controllers

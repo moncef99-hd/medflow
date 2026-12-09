@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/network/auth_service.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/session/user_session.dart';
 import '../../core/theme/app_colors.dart';
@@ -50,7 +51,10 @@ class AppDrawer extends StatelessWidget {
     );
 
     if (ok == true && context.mounted) {
-      UserSession.clear();
+      await AuthService().logout();
+
+      if (!context.mounted) return;
+
       Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
     }
   }

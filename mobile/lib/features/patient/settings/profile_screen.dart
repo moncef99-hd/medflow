@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/network/auth_service.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/session/user_session.dart';
 import '../../../core/theme/app_colors.dart';
@@ -53,7 +54,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     if (ok != true || !mounted) return;
 
-    UserSession.clear();
+    await AuthService().logout();
+
+    if (!mounted) return;
 
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
   }
@@ -86,9 +89,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ),
-
           const SizedBox(height: 20),
-
           ListenableBuilder(
             listenable: Listenable.merge([
               UserSession.name,
@@ -102,9 +103,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onEdit: () => showEditProfileSheet(context),
             ),
           ),
-
           const SizedBox(height: 28),
-
           SettingsGroup(
             title: 'Mon compte',
             children: [
@@ -131,9 +130,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: 22),
-
           SettingsGroup(
             title: 'Mon espace santé',
             children: [
@@ -145,9 +142,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: 22),
-
           SettingsGroup(
             title: 'Préférences',
             children: [
@@ -173,9 +168,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: 22),
-
           SettingsGroup(
             title: 'Besoin d’aide ?',
             children: [
@@ -198,9 +191,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: 22),
-
           SettingsGroup(
             title: 'Session',
             children: [
@@ -213,9 +204,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: 28),
-
           Center(
             child: Column(
               children: [

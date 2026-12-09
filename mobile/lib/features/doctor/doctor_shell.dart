@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/network/auth_service.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/session/user_session.dart';
 import '../../core/theme/app_colors.dart';
@@ -62,7 +63,10 @@ class _DoctorShellState extends State<DoctorShell> {
     );
 
     if (confirmed == true && mounted) {
-      UserSession.clear();
+      await AuthService().logout();
+
+      if (!mounted) return;
+
       Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
     }
   }
