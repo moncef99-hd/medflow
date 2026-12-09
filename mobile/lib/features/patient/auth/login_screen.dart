@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/network/auth_service.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/session/user_session.dart';
 import '../../../core/theme/app_colors.dart';
@@ -21,6 +22,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _loading = false;
   bool _showPassword = false;
 
+  final AuthService _authService = AuthService();
+
   @override
   void dispose() {
     _email.dispose();
@@ -33,25 +36,39 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _loading = true);
 
-    await Future.delayed(const Duration(seconds: 1));
+    try {
+      await _authService.login(
+        email: _email.text.trim(),
+        password: _password.text,
+      );
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    final email = _email.text.trim().toLowerCase();
+      final isDoctor = UserSession.role.value == UserRole.doctor;
 
-    // Temporary demo role selection.
-    final isDoctor = email == 'doctor@gmail.com';
+      setState(() => _loading = false);
 
-    UserSession.setFromEmail(email);
+      Navigator.pushReplacementNamed(
+        context,
+        isDoctor ? AppRoutes.doctorHome : AppRoutes.home,
+      );
+    } catch (error) {
+      if (!mounted) return;
 
-    UserSession.setRole(isDoctor ? UserRole.doctor : UserRole.patient);
+      setState(() => _loading = false);
 
-    setState(() => _loading = false);
+      final message = error is AuthException
+          ? error.message
+          : 'Impossible de contacter le serveur. Vérifiez votre connexion et réessayez.';
 
-    Navigator.pushReplacementNamed(
-      context,
-      isDoctor ? AppRoutes.doctorHome : AppRoutes.home,
-    );
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: AppColors.danger,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   String? _validateEmail(String? v) {
@@ -220,7 +237,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 34),
                     const Text(
-                      'Heureux de vous revoir 👋',
+                      'Heureux de vous revoir',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 25,
@@ -297,7 +314,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ? 'Masquer le mot de passe'
                                 : 'Afficher le mot de passe',
                             onPressed: () {
-                              setState(() => _showPassword = !_showPassword);
+                              setState(() {
+                                _showPassword = !_showPassword;
+                              });
                             },
                             icon: Icon(
                               _showPassword
@@ -328,7 +347,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         GradientButton(
                           label: 'Se connecter',
                           loading: _loading,
-                          onPressed: _submit,
+                          onPressed: _loading ? null : _submit,
                         ),
                         const SizedBox(height: 22),
 

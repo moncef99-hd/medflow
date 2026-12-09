@@ -25,7 +25,9 @@ class MeController extends AbstractController
             'success' => true,
             'user' => [
                 'id' => $user->getId(),
+                'fullName' => $user->getFullName(),
                 'email' => $user->getEmail(),
+                'phone' => $user->getPhone(),
                 'roles' => $user->getRoles(),
             ],
         ]);

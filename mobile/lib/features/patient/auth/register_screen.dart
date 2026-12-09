@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/network/auth_service.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/session/user_session.dart';
 import '../../../core/theme/app_colors.dart';
@@ -21,6 +22,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _password = TextEditingController();
   final _confirm = TextEditingController();
 
+  final AuthService _authService = AuthService();
+
   bool _loading = false;
   bool _showPassword = false;
   bool _showConfirm = false;
@@ -36,25 +39,53 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_loading || !_formKey.currentState!.validate()) return;
 
     setState(() => _loading = true);
 
-    await Future.delayed(const Duration(seconds: 1)); // TODO: call the API
+    try {
+      await _authService.registerAndLogin(
+        fullName: _name.text.trim(),
+        email: _email.text.trim(),
+        phone: _phone.text.trim(),
+        password: _password.text,
+      );
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    setState(() => _loading = false);
+      setState(() => _loading = false);
 
-    UserSession.setName(_name.text);
-    UserSession.setEmail(_email.text);
-    UserSession.setPhone(_phone.text);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Compte créé avec succès'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Compte créé avec succès')));
+      final isDoctor = UserSession.role.value == UserRole.doctor;
 
-    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (_) => false);
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        isDoctor ? AppRoutes.doctorHome : AppRoutes.home,
+        (_) => false,
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() => _loading = false);
+
+      final message = error is AuthException
+          ? error.message
+          : 'Impossible de contacter le serveur. Vérifiez votre connexion et réessayez.';
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: AppColors.danger,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   String? _validateName(String? v) {
@@ -91,7 +122,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _validatePassword(String? v) {
     if (v == null || v.isEmpty) return 'Mot de passe obligatoire';
 
-    if (v.length < 6) return 'Minimum 6 caractères';
+    if (v.length < 8) return 'Minimum 8 caractères';
 
     return null;
   }
@@ -322,7 +353,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                         _buildInput(
                           label: 'Mot de passe',
-                          hint: 'Minimum 6 caractères',
+                          hint: 'Minimum 8 caractères',
                           icon: Icons.lock_outline_rounded,
                           controller: _password,
                           obscure: !_showPassword,
@@ -368,7 +399,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         GradientButton(
                           label: 'Créer mon compte',
                           loading: _loading,
-                          onPressed: _submit,
+                          onPressed: _loading ? null : _submit,
                         ),
                         const SizedBox(height: 18),
 

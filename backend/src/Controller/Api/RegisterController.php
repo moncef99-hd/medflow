@@ -43,6 +43,29 @@ class RegisterController extends AbstractController
             ], JsonResponse::HTTP_BAD_REQUEST);
         }
 
+        // Validate full name.
+        if (
+            !isset($data['fullName'])
+            || !is_string($data['fullName'])
+        ) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Full name is required.',
+            ], JsonResponse::HTTP_BAD_REQUEST);
+        }
+
+        $fullName = trim($data['fullName']);
+
+        if (
+            mb_strlen($fullName) < 3
+            || mb_strlen($fullName) > 180
+        ) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Full name must contain between 3 and 180 characters.',
+            ], JsonResponse::HTTP_BAD_REQUEST);
+        }
+
         // Validate email.
         if (!isset($data['email']) || !is_string($data['email'])) {
             return $this->json([
@@ -61,6 +84,23 @@ class RegisterController extends AbstractController
             return $this->json([
                 'success' => false,
                 'message' => 'Please provide a valid email address.',
+            ], JsonResponse::HTTP_BAD_REQUEST);
+        }
+
+        // Validate phone number (8 digits for the current Tunisian form).
+        if (!isset($data['phone']) || !is_string($data['phone'])) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Phone number is required.',
+            ], JsonResponse::HTTP_BAD_REQUEST);
+        }
+
+        $phone = trim($data['phone']);
+
+        if (!preg_match('/^[0-9]{8}$/', $phone)) {
+            return $this->json([
+                'success' => false,
+                'message' => 'Phone number must contain exactly 8 digits.',
             ], JsonResponse::HTTP_BAD_REQUEST);
         }
 
@@ -91,7 +131,9 @@ class RegisterController extends AbstractController
 
         // Create a patient account.
         $user = new User();
+        $user->setFullName($fullName);
         $user->setEmail($email);
+        $user->setPhone($phone);
         $user->setRoles(['ROLE_PATIENT']);
         $user->setPassword(
             $passwordHasher->hashPassword($user, $plainPassword)
@@ -113,7 +155,9 @@ class RegisterController extends AbstractController
             'message' => 'Patient account created successfully.',
             'user' => [
                 'id' => $user->getId(),
+                'fullName' => $user->getFullName(),
                 'email' => $user->getEmail(),
+                'phone' => $user->getPhone(),
                 'roles' => $user->getRoles(),
             ],
         ], JsonResponse::HTTP_CREATED);
